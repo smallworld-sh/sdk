@@ -1,0 +1,71 @@
+/** Workspace setup operations authenticated with the backend's API key. */
+export function configurationResources(api) {
+    return {
+        configuration: {
+            list: api.define("GET", "/integration-configurations"),
+            get: api.define("GET", "/integrations/:integration/configuration"),
+            update: api.define("PATCH", "/integrations/:integration/configuration"),
+            getOAuthApp: api.define("GET", "/integrations/:integration/oauth-app"),
+            updateOAuthApp: api.define("PATCH", "/integrations/:integration/oauth-app"),
+            updateCapabilities: api.define("PUT", "/integrations/:integration/capabilities"),
+            setToolDefault: api.define("PUT", "/tool-policies/:integration/:toolName"),
+        },
+        worldConfiguration: {
+            list: api.define("GET", "/worlds/:worldId/integrations"),
+            get: api.define("GET", "/worlds/:worldId/integrations/:integration"),
+            set: api.define("PUT", "/worlds/:worldId/integrations/:integration"),
+            reset: api.define("DELETE", "/worlds/:worldId/integrations/:integration"),
+            setCapability: api.define("PUT", "/worlds/:worldId/integrations/:integration/capabilities/:capability"),
+            resetCapability: api.define("DELETE", "/worlds/:worldId/integrations/:integration/capabilities/:capability"),
+        },
+        appProfile: {
+            get: api.define("GET", "/app-profile"),
+            set: api.define("PUT", "/app-profile"),
+            remove: api.define("DELETE", "/app-profile"),
+        },
+        terminalSettings: {
+            get: api.define("GET", "/terminal-settings"),
+            update: api.define("PATCH", "/terminal-settings"),
+        },
+        customIntegrations: {
+            list: api.define("GET", "/custom-integrations"),
+            create: api.define("POST", "/custom-integrations"),
+            get: api.define("GET", "/custom-integrations/:key"),
+            update: api.define("PATCH", "/custom-integrations/:key"),
+            rename: api.define("POST", "/custom-integrations/:currentKey/rename"),
+            rotateSecret: api.define("POST", "/custom-integrations/:key/rotate-secret"),
+            remove: api.define("DELETE", "/custom-integrations/:key"),
+            createDraft: api.define("POST", "/custom-integrations/draft"),
+            testDraft: api.define("POST", "/custom-integrations/draft/terminal"),
+            validateTools: api.define("POST", "/custom-integrations/validate", { jsonBody: true }),
+            validateSettings: api.define("POST", "/custom-integrations/validate-settings", {
+                jsonBody: true,
+            }),
+            test: api.define("POST", "/custom-integrations/:key/test"),
+        },
+        mcpIntegrations: {
+            list: api.define("GET", "/mcp-integrations"),
+            create: api.define("POST", "/mcp-integrations"),
+            detect: api.define("POST", "/mcp-integrations/detect"),
+            detectOAuth: api.define("POST", "/mcp-integrations/detect-oauth"),
+            verifySetup: api.define("POST", "/mcp-integrations/verify-setup"),
+            verifySavedSetup: api.define("POST", "/mcp-integrations/:key/verify-setup"),
+            searchRegistry: api.define("GET", "/mcp-integrations/registry", { query: ["search", "cursor"] }),
+            get: api.define("GET", "/mcp-integrations/:key"),
+            update: api.define("PATCH", "/mcp-integrations/:key"),
+            rename: api.define("POST", "/mcp-integrations/:currentKey/rename"),
+            acknowledgeToolChanges: api.define("POST", "/mcp-integrations/:key/tool-changes/dismiss"),
+            remove: api.define("DELETE", "/mcp-integrations/:key"),
+        },
+        hooks: {
+            list: api.define("GET", "/tool-hooks"),
+            createDraft: api.define("POST", "/tool-hooks/draft"),
+            testDraft: api.define("POST", "/tool-hooks/draft/test"),
+            create: api.define("POST", "/tool-hooks"),
+            update: api.define("PATCH", "/tool-hooks/:id"),
+            rotateSecret: api.define("POST", "/tool-hooks/:id/rotate-secret"),
+            test: api.define("POST", "/tool-hooks/:id/test"),
+            remove: api.define("DELETE", "/tool-hooks/:id"),
+        },
+    };
+}

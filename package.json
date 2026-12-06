@@ -1,0 +1,36 @@
+{
+  "name": "@smallworld-sh/sdk",
+  "version": "0.1.0",
+  "description": "Typed server-side client for the Smallworld public API",
+  "type": "module",
+  "sideEffects": false,
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist/**/*.js",
+    "dist/**/*.d.ts",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "license": "MIT",
+  "author": "Timo Mathis Luick",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/smallworld-sh/sdk.git"
+  },
+  "homepage": "https://smallworld.sh/docs/guides/typescript-sdk",
+  "bugs": {
+    "url": "https://github.com/smallworld-sh/sdk/issues"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
