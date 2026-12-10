@@ -1,3 +1,4 @@
+export { compactRunResult } from "./agent.js";
 import { configurationResources } from "./configuration.js";
 import { type TransportOptions } from "./endpoint.js";
 import { executionResources, type ExecutionDefaults } from "./execution.js";
@@ -19,3 +20,4 @@ export interface SmallworldClient extends ReturnType<typeof runtimeResources>, R
 }
 /** Create a client on your backend. Every resource shares the same authenticated transport. */
 export declare function createSmallworld(options: SmallworldOptions): SmallworldClient;
+export { defineBulkRead } from "./bulk-read.js";

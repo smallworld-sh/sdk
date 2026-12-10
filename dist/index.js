@@ -1,3 +1,4 @@
+export { compactRunResult } from "./agent.js";
 import { configurationResources } from "./configuration.js";
 import { endpointFactory } from "./endpoint.js";
 import { executionResources } from "./execution.js";
@@ -11,3 +12,4 @@ export function createSmallworld(options) {
     const api = endpointFactory(options);
     return { ...runtimeResources(api), ...configurationResources(api), ...executionResources(api, options.wait), paginate };
 }
+export { defineBulkRead } from "./bulk-read.js";

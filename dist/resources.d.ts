@@ -17,6 +17,7 @@ export declare function runtimeResources(api: EndpointFactory): {
         setGroup: import("./endpoint.js").Endpoint<Model.SaveGroupIntegrationInput, Wire.GroupIntegrationPublicDto>;
     };
     tools: {
+        overview: import("./endpoint.js").Endpoint<Model.CommandOverviewInput, Wire.CommandOverviewPublicDto>;
         list: import("./endpoint.js").Endpoint<Model.ListToolsInput, Model.Tools>;
     };
     policies: {

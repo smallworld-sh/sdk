@@ -4,7 +4,7 @@ import type * as Wire from "./wire.js";
 export type RunInput = Omit<Wire.RequestExecutionPublicDto, "userId"> & {
     worldId: string;
     userId: string;
-};
+} & Wire.ExecutionDetailsQueryPublicDto;
 export interface PollingOptions {
     /** Defaults to 200 ms. */
     initialIntervalMs?: number;
@@ -64,7 +64,7 @@ export declare function executionResources(api: EndpointFactory, defaults?: Exec
         start: import("./endpoint.js").Endpoint<RunInput, Wire.ExecutionPublicResponseDto>;
         get: import("./endpoint.js").Endpoint<{
             executionId: string;
-        }, Wire.ExecutionPublicResponseDto>;
+        } & Wire.ExecutionDetailsQueryPublicDto, Wire.ExecutionPublicResponseDto>;
         /** Fetch a known output by its IDs. The returned Response supports streaming, blob(), and arrayBuffer(). */
         download: import("./endpoint.js").Endpoint<{
             executionId: string;
@@ -74,6 +74,6 @@ export declare function executionResources(api: EndpointFactory, defaults?: Exec
     run: (input: RunInput, options?: RunOptions) => Promise<RunResult>;
     wait: (input: {
         executionId: string;
-    }, options?: RunOptions) => Promise<RunResult>;
+    } & Wire.ExecutionDetailsQueryPublicDto, options?: RunOptions) => Promise<RunResult>;
 };
 export {};

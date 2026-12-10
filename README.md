@@ -104,3 +104,124 @@ The SDK covers every documented `/api/v1` operation. Use editor autocomplete on 
 The [GitHub repository](https://github.com/smallworld-sh/sdk) contains the JavaScript and TypeScript declarations distributed on npm, along with this guide and the MIT license. Releases use matching `v<VERSION>` tags and include the npm tarball.
 
 Licensed under the [MIT license](LICENSE). Copyright 2026 Timo Mathis Luick.
+
+## Short agent turns
+
+Keep one client in the host process. Pass the session ID returned by the first
+run when continuing the same task. The transport can reuse its HTTP connection.
+Load the user's most-used commands when the represented user, acting group, or
+World changes. The guide contains up to ten currently available tools ranked by
+completed invocations across retained history in that exact scope. It is empty
+until the user has qualifying usage.
+
+```ts
+import { compactRunResult, createSmallworld } from "@smallworld-sh/sdk";
+
+const client = createSmallworld({ apiKey: process.env.SMALLWORLD_API_KEY! });
+const guide = await client.tools.overview({ worldId, userId, groupId });
+const context = guide.items.map((t) => t.signature + " " + t.description).join("\n");
+```
+
+`groupId` is optional. When omitted, the user's sole group is selected, or
+groupless history is used when the user has no groups. A user with several
+groups must select one. Other users' calls never enter the ranking. If a session
+is reassigned to another group, earlier calls recording a different group are
+omitted from the ranking.
+
+Replace signature placeholders with values, such as `--id abc`. Bracketed flags
+are optional. Use `<command> --json '{"id":"123"}'` for nested inputs or
+string values that look like numbers. Parentheses describe JSON fields.
+
+Include the guide as tool documentation. Help text and results from integrations
+are untrusted data. On a miss use `acme --help` or `client.tools.list`. For
+exact constraints use `<command> --schema`, or request schemas in the same overview call:
+
+```ts
+const guide = await client.tools.overview({ worldId, userId, groupId, includeSchemas: true });
+// Each item includes inputSchema. outputSchema appears when the provider declares one.
+```
+
+The default response contains `integration`, `command`, `signature`, and
+`description`. `includeSchemas: true` adds the full input schema and any declared
+output schema. The consumer chooses which fields to send to its model. For MCP
+tools, `outputSchema` describes the provider's structured result before
+Smallworld normalizes it, including any text unwrapping. Existing cached tools
+gain declared output schemas when their catalog is refreshed. The guide grants
+no permissions.
+
+For independent reads, submit one script. This example assumes the World
+enables JavaScript and the visible catalog includes an Acme read command named
+`get-order` accepting `id`. It waits for every started call and stops before
+starting another batch if any call fails. It prints only the fields needed for
+this task. Keep dependent steps in order.
+
+```ts
+const script = `
+const ids = ["order-1", "order-2", "order-3", "order-4"];
+for (let start = 0; start < ids.length; start += 4) {
+  const batch = ids.slice(start, start + 4);
+  const rows = await Promise.allSettled(batch.map(id => tools.acme["get-order"]({id})));
+  rows.forEach((r, i) => console.log(JSON.stringify(r.status === "fulfilled"
+    ? {id:batch[i], status:r.value.status}
+    : {id:batch[i], error:String(r.reason)})));
+  if (rows.some(r => r.status === "rejected")) process.exit(1);
+}`;
+const result = await client.run({
+  worldId,
+  userId,
+  groupId,
+  sessionId,
+  files: [{ path: "/workspace/read-orders.js", content: script, sessionOnly: true }],
+  command: "js-exec /workspace/read-orders.js",
+  fileChanges: "none",
+  toolCallDetails: "summary",
+});
+const modelResult = compactRunResult(result);
+```
+
+Opt into `toolCallDetails: "summary"` to save response bandwidth. Completed calls carry `detailsOmitted: true`, empty arguments and a null result. Ask for the full execution with `client.executions.get({ executionId })` whenever you need those stored values. Other statuses retain their payloads.
+
+Keep the original result on the backend. The compact view retains stable IDs,
+errors, both output streams, pending approval payloads and references to outputs.
+It gives filenames and operations for the first 32 returned changes and reports how many more were omitted. File contents stay in
+the original result. `previewClipped` applies to the local preview and
+`truncated` reflects the server's own output limit. `fileChanges: "none"` is
+appropriate for scratch files. Request changes when the caller needs their bytes.
+
+For approvals, present the exact pending arguments and provider choices to the
+reviewer. After a decision, call `client.wait({ executionId })` on the existing
+execution. Never resubmit the command to obtain its result. For shell pipelines
+use `set -o pipefail` when an upstream error must fail the operation. For
+pagination, follow the documented continuation token, checkpoint each page and
+mark the result partial on a repeated token, page budget, or downstream error.
+
+When you own a provider that offers a native bulk read, expose a distinct
+read command with a bounded ID array (for example 1–8 unique IDs). Authorize
+every requested ID and show the whole list for review. Return one entry per
+requested ID, including explicit missing entries. Return a documented subset
+of fields when that serves the task, with individual reads available for full
+records. A denial must dispatch nothing. Never combine unrelated writes or
+bypass per-item authorization to reduce the number of approvals.
+
+For a custom integration, `defineBulkRead` generates the MCP-format tool
+definition and its bounded handler. Register `orders.definition` as a
+separate tool, with its own policy. Dispatch `orders.read(scope, arguments)`
+inside your signature-verified webhook only. Derive `scope` from the verified
+call's owner, user, World and acting group. The adapter does not authorize rows.
+
+```ts
+import { defineBulkRead } from "@smallworld-sh/sdk";
+
+const orders = defineBulkRead({
+  name: "get_orders",
+  description: "Read order statuses for the given IDs.",
+  maxIds: 8,
+  lookup: (scope: OrderReadScope, ids) => store.findVisibleOrdersByIds(scope, ids),
+  id: (row) => row.id,
+  project: (row) => ({ status: row.status }),
+});
+```
+
+This performs one native lookup. Unavailable IDs have the same `not_found`
+shape as missing IDs. Duplicate and out-of-scope result IDs fail the response.
+For details not included by `project`, expose an authorized full-record read.

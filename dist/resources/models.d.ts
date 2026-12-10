@@ -228,6 +228,9 @@ export type UserMounts = {
     items: (Mount & Pick<Wire.UserMountPublicDto, "active" | "shadowedBy">)[];
 };
 export type ListToolsInput = WorldInput & UserGroupInput;
+export type CommandOverviewInput = ListToolsInput & {
+    includeSchemas?: boolean;
+};
 export type CreateBrowserViewerLinkInput = SessionInput & Wire.BrowserPublicViewerRequestDto;
 export type BrowserDownloadInput = SessionInput & {
     downloadId: string;

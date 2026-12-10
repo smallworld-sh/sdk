@@ -32,6 +32,23 @@ export interface CheckCustomIntegrationSettingsPublicDto {
     endpointUrl?: unknown;
     headers?: unknown;
 }
+export interface CommandOverviewItemPublicDto {
+    integration: string;
+    command: string;
+    signature: string;
+    description: string;
+    /** The full tool argument schema. Present when includeSchemas is true. */
+    inputSchema?: Record<string, unknown>;
+    /** The provider's declared output schema, when known and requested. For MCP it describes structuredContent before Smallworld formats the result. */
+    outputSchema?: Record<string, unknown>;
+}
+export interface CommandOverviewPublicDto {
+    items: CommandOverviewItemPublicDto[];
+}
+export interface CommandOverviewQueryPublicDto extends ToolsQueryPublicDto {
+    /** Request full schemas for the ranked tools. Defaults to false. */
+    includeSchemas?: unknown;
+}
 export interface ConfigurationToolPolicyPublicDto {
     integration: string;
     toolName: string;
@@ -280,6 +297,9 @@ export interface DetectMcpIntegrationPublicDto {
 export interface DetectMcpOAuthPublicDto extends DetectMcpIntegrationPublicDto {
     authorizationServerUrl?: string;
 }
+export interface ExecutionDetailsQueryPublicDto {
+    toolCallDetails?: ToolCallDetails;
+}
 /** Written before the command runs, replacing any file at `path`. */
 export type ExecutionFilePublicDto = {
     path: string;
@@ -299,7 +319,9 @@ export type ExecutionOutputFilePublicDto = ExecutionOutputFileDomain & {
     contentPath: string;
 };
 export type ExecutionPublicResponseDto = {
-    toolCalls: ToolCallResponseDto[];
+    toolCalls: (ToolCallResponseDto & {
+        detailsOmitted?: true;
+    })[];
     user: UsersPublicResponseDto;
     session: SessionPublicResponseDto;
     created: {
@@ -780,6 +802,7 @@ export type ToolCallCollectionDto = {
     items: ToolCallResponseDto[];
 };
 export type ToolCallConnectionSource = "personal" | "group" | "none";
+export type ToolCallDetails = "full" | "summary";
 export interface ToolCallGroup {
     /** The group's ID in your application. */
     id: string;

@@ -122,13 +122,13 @@ async function boundedWait(context, timeoutMs, signal, work) {
 /** Execution POSTs are submitted once. Local cancellation and deadlines never cancel the remote job. */
 export function executionResources(api, defaults = {}) {
     const executions = {
-        start: api.define("POST", "/worlds/:worldId/execute"),
+        start: api.define("POST", "/worlds/:worldId/execute", { query: ["toolCallDetails"] }),
         get: api.define("GET", "/executions/:executionId"),
         /** Fetch a known output by its IDs. The returned Response supports streaming, blob(), and arrayBuffer(). */
         download: api.define("GET", "/executions/:executionId/outputs/:outputId/content", { binary: true }),
     };
-    async function poll(context, options, signal, initial) {
-        let response = initial ?? (await executions.get({ executionId: context.executionId }, { signal }));
+    async function poll(context, options, signal, initial, toolCallDetails) {
+        let response = initial ?? (await executions.get({ executionId: context.executionId, toolCallDetails }, { signal }));
         const created = initial?.created;
         let intervalMs = options.polling.initialIntervalMs;
         for (;;) {
@@ -143,7 +143,7 @@ export function executionResources(api, defaults = {}) {
             if (outcome)
                 return outcome;
             await delay(intervalMs, signal);
-            response = await executions.get({ executionId: response.execution.id }, { signal });
+            response = await executions.get({ executionId: response.execution.id, toolCallDetails }, { signal });
             intervalMs = Math.min(options.polling.maxIntervalMs, intervalMs * options.polling.backoffMultiplier);
         }
     }
@@ -152,13 +152,13 @@ export function executionResources(api, defaults = {}) {
         const context = { worldId: input.worldId, userId: input.userId, sessionId: input.sessionId };
         return boundedWait(context, settings.timeoutMs, options.signal, async (signal) => {
             const response = await executions.start(input, { signal });
-            return poll(context, settings, signal, response);
+            return poll(context, settings, signal, response, input.toolCallDetails);
         });
     }
     async function wait(input, options = {}) {
         const settings = waitSettings(defaults, options);
         const context = { executionId: input.executionId };
-        return boundedWait(context, settings.timeoutMs, options.signal, (signal) => poll(context, settings, signal));
+        return boundedWait(context, settings.timeoutMs, options.signal, (signal) => poll(context, settings, signal, undefined, input.toolCallDetails));
     }
     return { executions, run, wait };
 }

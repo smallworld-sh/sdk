@@ -14,6 +14,7 @@ export function runtimeResources(api) {
             setGroup: api.define("PUT", "/groups/:groupId/integrations/:integration"),
         },
         tools: {
+            overview: api.define("GET", "/worlds/:worldId/tools/overview"),
             list: api.define("GET", "/worlds/:worldId/tools"),
         },
         policies: {
